@@ -664,7 +664,8 @@ class SurfCoordinator(DataUpdateCoordinator):
             # A buoy can be down for months, so say it once and not on every poll.
             if problem and not self._buoy_silent:
                 _LOGGER.warning(
-                    "NDBC buoy %s isn't reporting (%s); Surf Height comes from the forecast until it does",
+                    "No current wave height from NDBC buoy %s (%s); until there is, "
+                    "Surf Height uses the forecast's, if it gives one",
                     self.buoy_station, problem,
                 )
             self._buoy_silent = problem is not None

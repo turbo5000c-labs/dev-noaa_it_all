@@ -1105,9 +1105,11 @@ class TestSurfForecastFailure(unittest.TestCase):
             poll(OSError("404"))    # then its file is gone
             poll(self._Response())  # it reports again
             poll(OSError("404"))
-        self.assertEqual(len(logs.records), 2)
-        for record in logs.records:
-            self.assertIn("42092", record.getMessage())
+        self.assertEqual([r.getMessage() for r in logs.records], [
+            f"No current wave height from NDBC buoy 42092 ({why}); until there is, "
+            "Surf Height uses the forecast's, if it gives one"
+            for why in ("no recent wave height", "OSError: 404")
+        ])
 
 
 class TestEclipseCoordinator(unittest.TestCase):
