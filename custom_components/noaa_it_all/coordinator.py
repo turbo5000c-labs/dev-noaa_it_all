@@ -558,7 +558,7 @@ class ObservationsCoordinator(DataUpdateCoordinator):
             if stations:
                 self._stations = stations
                 self.station_id = stations[0]
-                _LOGGER.info(
+                _LOGGER.debug(
                     "Found observation stations %s for lat=%s, lon=%s",
                     ", ".join(stations), self.latitude, self.longitude,
                 )
@@ -651,10 +651,12 @@ class SurfCoordinator(DataUpdateCoordinator):
                 ) as resp:
                     resp.raise_for_status()
                     text = await resp.text()
-                height = parse_ndbc_wave_height(text)
+                height = parse_ndbc_wave_height(text, datetime.now(timezone.utc))
                 if height is not None:
                     result["wave_height_ft"] = height
                     result["wave_height_source"] = ndbc_url
+                else:
+                    _LOGGER.debug("Buoy %s has no recent wave height", self.buoy_station)
             except Exception as err:
                 _LOGGER.warning("Error fetching NDBC wave height: %s", err)
 
@@ -871,9 +873,9 @@ class ForecastCoordinator(DataUpdateCoordinator):
             self._hourly_forecast_url = props.get("forecastHourly")
 
             if self._forecast_url:
-                _LOGGER.info("Found forecast URL: %s", self._forecast_url)
+                _LOGGER.debug("Found forecast URL: %s", self._forecast_url)
             if self._hourly_forecast_url:
-                _LOGGER.info(
+                _LOGGER.debug(
                     "Found hourly forecast URL: %s",
                     self._hourly_forecast_url,
                 )
@@ -963,7 +965,7 @@ class CloudCoverCoordinator(DataUpdateCoordinator):
                 data.get("properties", {}).get("forecastGridData")
             )
             if self._gridpoint_url:
-                _LOGGER.info(
+                _LOGGER.debug(
                     "Found gridpoint URL for lat=%s, lon=%s: %s",
                     self.latitude, self.longitude, self._gridpoint_url,
                 )
