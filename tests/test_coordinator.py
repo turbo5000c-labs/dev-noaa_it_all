@@ -1089,6 +1089,26 @@ class TestSurfForecastFailure(unittest.TestCase):
         self.assertNotIn("wave_height_source", data)
         self.assertEqual(data["forecast_text"], "surf height...2 to 4 feet.")
 
+    def test_a_silent_buoy_is_logged_once_until_it_reports_again(self):
+        """NDBC deletes a stopped buoy's file after 45 days, which logged a 404 on every poll."""
+        from noaa_it_all.coordinator import SurfCoordinator
+        coordinator = SurfCoordinator(HASS, "CRP", buoy_station="42092")
+
+        def poll(buoy):
+            session = _FakeSession(by_url={"product=SRF": self._Response(text="srf"), "ndbc.noaa.gov": buoy})
+            with _with_session(session):
+                _run(coordinator._async_update_data())
+
+        with self.assertLogs("noaa_it_all.coordinator", level="WARNING") as logs, \
+                patch("noaa_it_all.coordinator.parse_ndbc_wave_height", side_effect=[None, 2.3]):
+            poll(self._Response())  # its last reading is too old
+            poll(OSError("404"))    # then its file is gone
+            poll(self._Response())  # it reports again
+            poll(OSError("404"))
+        self.assertEqual(len(logs.records), 2)
+        for record in logs.records:
+            self.assertIn("42092", record.getMessage())
+
 
 class TestEclipseCoordinator(unittest.TestCase):
     """The eclipse coordinator computes rather than fetches, and re-paces itself.

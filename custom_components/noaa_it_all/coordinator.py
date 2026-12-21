@@ -597,6 +597,7 @@ class SurfCoordinator(DataUpdateCoordinator):
         self.office_code = office_code
         self.tide_station = tide_station
         self.buoy_station = buoy_station
+        self._buoy_silent = False
 
     async def _async_update_data(self) -> dict:
         session = async_get_clientsession(self.hass)
@@ -643,6 +644,7 @@ class SurfCoordinator(DataUpdateCoordinator):
         # 3. NDBC wave height
         if self.buoy_station:
             ndbc_url = NDBC_REALTIME_URL.format(station=self.buoy_station)
+            problem = None
             try:
                 async with session.get(
                     ndbc_url,
@@ -656,9 +658,16 @@ class SurfCoordinator(DataUpdateCoordinator):
                     result["wave_height_ft"] = height
                     result["wave_height_source"] = ndbc_url
                 else:
-                    _LOGGER.debug("Buoy %s has no recent wave height", self.buoy_station)
+                    problem = "no recent wave height"
             except Exception as err:
-                _LOGGER.warning("Error fetching NDBC wave height: %s", err)
+                problem = _describe(err)
+            # A buoy can be down for months, so say it once and not on every poll.
+            if problem and not self._buoy_silent:
+                _LOGGER.warning(
+                    "NDBC buoy %s isn't reporting (%s); Surf Height comes from the forecast until it does",
+                    self.buoy_station, problem,
+                )
+            self._buoy_silent = problem is not None
 
         if (
             not result.get("forecast_text")

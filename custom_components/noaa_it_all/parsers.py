@@ -566,11 +566,13 @@ def parse_rip_current_risk(forecast_text: str) -> str:
 
 
 # A surf height line: "Surf Height......2 to 4 feet.", "...Around 1 foot.", "...15 to 19 ft.",
-# or with the beaches first, on the same line or the next, indented.
+# or with the beaches first, on the same line or, when that has nothing else, indented on the next.
 _SURF_HEIGHT_LABEL = re.compile(r"\bsurf\s+height\b")
 _SURF_HEIGHT_AMOUNT = re.compile(r"\b(\d+)(?:\s*(?:to|-)\s*(\d+))?\s*(?:feet|foot|ft)\b")
+_SURF_HEIGHT_ON_NEXT_LINE = re.compile(r"[.\s]*\n")
 # The next line with a label of its own ("Weather......Sunny", ".TONIGHT...") or the zone's end.
-_SRF_NEXT_LABEL = re.compile(r"\n(?:\S[^\n]*\.\.|&&|\$\$)")
+_SRF_NEXT_LABEL = re.compile(r"\n(?:[^\n]*\.\.|&&|\$\$)")
+_SRF_NEXT_UNINDENTED_LABEL = re.compile(r"\n(?:\S[^\n]*\.\.|&&|\$\$)")
 
 
 def parse_surf_height(forecast_text: str) -> Optional[str]:
@@ -584,7 +586,9 @@ def parse_surf_height(forecast_text: str) -> Optional[str]:
     text = forecast_text.lower()
     label = _SURF_HEIGHT_LABEL.search(text)
     if label:
-        end = _SRF_NEXT_LABEL.search(text, label.end())
+        beaches_below = _SURF_HEIGHT_ON_NEXT_LINE.match(text, label.end())
+        next_label = _SRF_NEXT_UNINDENTED_LABEL if beaches_below else _SRF_NEXT_LABEL
+        end = next_label.search(text, label.end())
         match = _SURF_HEIGHT_AMOUNT.search(text, label.end(), end.start() if end else len(text))
     else:
         match = re.search(r"surf\s+(\d+)\s+to\s+(\d+)\s+feet", text)

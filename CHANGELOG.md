@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   whatever its age: Corpus Christi's buoy, 42092, stopped on 7 November 2026, and its last height
   still showed in December. A reading more than 6 hours old is now left out, and Surf Height comes
   from the office's Surf Zone Forecast until the buoy reports again. `wave_height_source` is in its
-  attributes only while the height is the buoy's.
+  attributes only while the height is the buoy's. The log says so once, not on every update.
 - **Surf Height from the forecast is today's.** Forecasts that say "Around 3 feet", "1 foot or
   less" or "15 to 19 ft", or give a height for each side of the coast, weren't understood, so it
   showed a later day's height, or none. It now reads the first height in the forecast, and is

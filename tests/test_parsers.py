@@ -353,6 +353,15 @@ class TestSurfParsing(unittest.TestCase):
         self.assertEqual(parse_surf_height(text.format("Around 3 feet.")), "3")
         self.assertIsNone(parse_surf_height(text.format("Not available.")))
 
+    def test_surf_height_is_not_another_fields_height(self):
+        for text in (
+            "Surf Height...Not available.\n  Seas...2 to 4 feet.",
+            "Surf Height...Not available.\nSeas...2 to 4 feet.",
+            "Surf Height...\nSeas...2 to 4 feet.",
+        ):
+            with self.subTest(text):
+                self.assertIsNone(parse_surf_height(text))
+
     def test_water_temp_mid(self):
         self.assertEqual(parse_water_temperature("water temperature...........in the mid 80s."), "83-87")
 
