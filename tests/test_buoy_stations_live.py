@@ -129,7 +129,10 @@ class TestBuoyStationsLive(unittest.TestCase):
         now = datetime.now(timezone.utc)
         for station in _KNOWN_DOWN:
             with self.subTest(station=station):
-                text, _ = self.realtime[station]
+                text, err = self.realtime[station]
+                # NDBC deletes the file about 45 days after the last report. Any other error says nothing.
+                if err is not None and getattr(err, "code", None) != 404:
+                    self.fail(f"{NDBC_REALTIME_URL.format(station=station)} failed: {err}")
                 self.assertIsNone(
                     parse_ndbc_wave_height(text or "", now),
                     f"{station} reports again: take it out of _KNOWN_DOWN",

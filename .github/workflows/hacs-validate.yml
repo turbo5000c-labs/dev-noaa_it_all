@@ -19,3 +19,5 @@ jobs:
         uses: "hacs/action@main"
         with:
           category: "integration"
+          # Commenting on the pull request needs more than read access; the log has the result.
+          comment: "false"
